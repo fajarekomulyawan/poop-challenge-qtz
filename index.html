@@ -87,6 +87,13 @@
         display: flex; align-items: center; gap: 6px;
       }
       .wind-badge .arrows { color: #ffd166; font-size: 14px; letter-spacing: 1px; }
+      .posture-badge {
+        position: absolute; top: 10px; right: 10px;
+        background: rgba(90, 58, 18, .85); color: #ffe9b8;
+        font-weight: 900; font-size: 12.5px; letter-spacing: .06em;
+        padding: 7px 11px; border-radius: 999px; pointer-events: none;
+      }
+      .posture-badge.squat { background: rgba(10, 92, 86, .88); color: #d9fff6; }
       .sound-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
       .sound-btn {
         min-height: 40px; min-width: 44px;
@@ -141,7 +148,23 @@
       .ctl.lean.pressed, .ctl.lean:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--teal-dark); background: var(--teal-dark); }
       .ctl.push { background: var(--coral); box-shadow: 0 6px 0 var(--coral-dark); font-size: 24px; letter-spacing: .03em; }
       .ctl.push.pressed, .ctl.push:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--coral-dark); }
+      .ctl.push.not-ready { opacity: .55; filter: saturate(.45); }
+      .ctl.push.denied { animation: shake .3s ease; }
+      @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
       .ctl:disabled { opacity: .45; pointer-events: none; }
+      .posture-row { margin-top: 12px; }
+      .ctl.squat {
+        width: 100%; min-height: 66px; flex-direction: row; gap: 10px;
+        background: #8a5a2b; box-shadow: 0 6px 0 #5d3d1c; font-size: 22px; letter-spacing: .03em;
+      }
+      .ctl.squat .arr { font-size: 24px; }
+      .ctl.squat .cap { font-size: 11px; }
+      .ctl.squat.pressed, .ctl.squat:active { transform: translateY(4px); box-shadow: 0 2px 0 #5d3d1c; }
+      .ctl.squat.is-squat { background: var(--teal); box-shadow: 0 6px 0 var(--teal-dark); }
+      .ctl.squat.is-squat.pressed, .ctl.squat.is-squat:active { box-shadow: 0 2px 0 var(--teal-dark); }
+      .ctl.squat.pulse { animation: squatPulse .7s ease infinite alternate; }
+      @keyframes squatPulse { from { filter: brightness(1); } to { filter: brightness(1.22); } }
+      @media (prefers-reduced-motion: reduce) { .ctl.squat.pulse, .ctl.push.denied { animation: none; } }
       .keys-hint { text-align: center; color: var(--ink-soft); font-size: 12.5px; font-weight: 700; margin-top: 10px; }
       .keys-hint kbd {
         background: var(--panel); border: 1.5px solid var(--line); border-bottom-width: 3px;
@@ -234,6 +257,7 @@
       <div class="stage" id="stage">
         <canvas id="game" width="420" height="560" aria-label="Arena permainan Poop Challenge QTZ"></canvas>
         <div class="wind-badge" id="windBadge"><span>ANGIN</span><span class="arrows" id="windArrows">·</span><span id="windText">TENANG</span></div>
+        <div class="posture-badge" id="postureBadge">BERDIRI</div>
 
         <!-- Start overlay -->
         <div class="overlay on" id="ovStart">
@@ -241,9 +265,11 @@
             <h2>Jongkok. Bidik.<br />NGEDEN!</h2>
             <p>Jongkok di jamban kayu tempo dulu: jaga posisimu, lawan goyangan badan dan angin, lalu jatuhkan tepat ke lubang.</p>
             <ul class="howto">
-              <li><b>Tahan ◀ ▶</b> buat condong kiri / kanan</li>
-              <li><b>Garis titik-titik</b> = perkiraan jatuhnya</li>
+              <li><b>Tekan tombol JONGKOK dulu</b> buat jongkok di jamban, kayak budaya kita. Lagi berdiri belum bisa ngeden</li>
+              <li><b>Tahan ◀ ▶</b> buat condong kiri / kanan pas lagi jongkok</li>
+              <li><b>Garis titik-titik</b> = perkiraan jatuhnya, cuma muncul pas posisi jongkok</li>
               <li><b>Tekan NGEDEN!</b> pas garisnya di tengah lubang</li>
+              <li><b>Habis selesai dia berdiri lagi,</b> jongkok lagi buat giliran berikutnya. Tombol yang sama juga buat berdiri kalau mau atur posisi dulu</li>
               <li><b>Rintangan naik tiap level:</b> lalat, gayung gantung, ayam kampung</li>
               <li>Kumpulkan skor level buat naik level</li>
             </ul>
@@ -284,6 +310,11 @@
       </div>
 
       <!-- Controls -->
+      <div class="posture-row">
+        <button class="ctl squat pulse" id="btnSquat" type="button" aria-label="Jongkok atau berdiri">
+          <span class="arr" id="squatIcon">&#9660;</span><span id="squatLabel">JONGKOK</span><span class="cap" id="squatCap">TEKAN BUAT JONGKOK</span>
+        </button>
+      </div>
       <div class="controls">
         <button class="ctl lean" id="btnLeft" type="button" aria-label="Condong ke kiri (tahan)">
           <span class="arr">&#9664;</span><span class="cap">CONDONG</span>
@@ -295,7 +326,7 @@
           <span class="arr">&#9654;</span><span class="cap">CONDONG</span>
         </button>
       </div>
-      <p class="keys-hint">Keyboard: tahan <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> atau <kbd>A</kbd> <kbd>D</kbd> buat condong, <kbd>Spasi</kbd> buat ngeden. Bisa juga seret di arena.</p>
+      <p class="keys-hint">Keyboard: <kbd>J</kbd> / <kbd>S</kbd> / <kbd>&#8595;</kbd> buat jongkok &amp; berdiri, tahan <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> atau <kbd>A</kbd> <kbd>D</kbd> buat condong, <kbd>Spasi</kbd> buat ngeden. Bisa juga seret di arena.</p>
 
       <!-- Leaderboard -->
       <section class="board" id="boardSection" aria-label="Papan peringkat">
@@ -317,6 +348,7 @@
           <li><b>Angin</b> berubah tiap giliran dan bisa datang hembusan mendadak di tengah jatuhnya, lihat lencana di pojok kiri atas. Makin tinggi level, angin dan goyangan makin liar, lubangnya juga menyempit.</li>
           <li><b>Gerakan makin cepat:</b> goyangan badan, angin, dan jatuhnya sekarang lebih ngebut, badan juga lebih licin dan momentumnya susah direm, plus sentakan acak. Jangan tahan condong terus, ketuk-ketuk buat koreksi kecil.</li>
           <li><b>Rintangan tiap level:</b> level 2 lalat iseng beterbangan dan sesekali nyenggol badanmu. Level 3 gayung gantung ayun-ayun di jalur jatuh, kalau kena bisa mentalin arah jatuhnya. Level 4 ayam kampung keliaran di depan jamban, jangan sampai kena dia, poinnya hangus dan kombo putus.</li>
+          <li><b>Jongkok &amp; berdiri:</b> tiap giliran dia mulai dari posisi berdiri. Tekan tombol JONGKOK buat jongkok, pas jongkok badan goyangnya full dan garis bidik baru muncul. Pas jongkok itulah momen badannya goyang, jadi atur posisi pas berdiri yang lebih stabil, lalu jongkok dan cepat bidik sebelum goyangnya liar. Berdiri lagi di tengah bidikan bikin garis bidik hilang.</li>
         </ul>
         <div class="zone-table">
           <span>PAS TENGAH · 100</span><span>KENA LUBANG · 60</span><span>PINGGIR LUBANG · 40</span><span>KENA PAPAN · 10</span><span>KE TANAH · 0</span>
@@ -353,6 +385,12 @@
         var comboTag = document.getElementById("comboTag");
         var windArrows = document.getElementById("windArrows");
         var windText = document.getElementById("windText");
+        var postureBadge = document.getElementById("postureBadge");
+        var btnSquatEl = document.getElementById("btnSquat");
+        var squatLabelEl = document.getElementById("squatLabel");
+        var squatCapEl = document.getElementById("squatCap");
+        var squatIconEl = document.getElementById("squatIcon");
+        var btnPushEl = document.getElementById("btnPush");
         var ovStart = document.getElementById("ovStart");
         var ovLevel = document.getElementById("ovLevel");
         var ovOver = document.getElementById("ovOver");
@@ -387,6 +425,9 @@
           else if (name === "good") { tone(523, 523, 0.09, "sine", 0.14); tone(784, 784, 0.14, "sine", 0.14, 0.09); }
           else if (name === "fail") { tone(220, 110, 0.3, "sawtooth", 0.1); }
           else if (name === "levelup") { tone(523, 523, 0.1, "triangle", 0.16); tone(659, 659, 0.1, "triangle", 0.16, 0.1); tone(784, 784, 0.1, "triangle", 0.16, 0.2); tone(1046, 1046, 0.22, "triangle", 0.18, 0.3); }
+          else if (name === "squat") { tone(300, 130, 0.22, "triangle", 0.14); tone(120, 80, 0.16, "sine", 0.1, 0.05); }
+          else if (name === "stand") { tone(130, 300, 0.2, "triangle", 0.12); }
+          else if (name === "denied") { tone(180, 120, 0.14, "square", 0.12); tone(180, 120, 0.14, "square", 0.12, 0.18); }
           else if (name === "bonk") { tone(240, 120, 0.12, "square", 0.14); tone(520, 300, 0.08, "triangle", 0.1, 0.01); }
           else if (name === "squawk") { tone(700, 1200, 0.09, "sawtooth", 0.12); tone(650, 1100, 0.1, "sawtooth", 0.12, 0.1); }
         }
@@ -409,6 +450,8 @@
         var faceMode = "idle"; // idle | strain | happy | sad
         var particles = [], floaters = [], splats = [], streaks = [];
         var input = { left: false, right: false };
+        var posture = "stand"; // stand | squat
+        var squatAmt = 0, squatTarget = 0; // 0 = berdiri tegak, 1 = jongkok penuh
         var dragX = null;
         var gust = 0, gustT = 0, joltT = 1.2;
         var flies = [], dipper = null, chicken = null, buzzT = 1.6, dipperCool = 0;
@@ -464,6 +507,42 @@
           }
         }
 
+        function isSquatted() { return posture === "squat" && squatAmt > 0.85; }
+        function updatePostureUI() {
+          var squat = posture === "squat";
+          if (postureBadge) {
+            postureBadge.textContent = squat ? "JONGKOK" : "BERDIRI";
+            postureBadge.classList.toggle("squat", squat);
+          }
+          if (squatLabelEl) squatLabelEl.textContent = squat ? "BERDIRI" : "JONGKOK";
+          if (squatCapEl) squatCapEl.textContent = squat ? "TEKAN BUAT BERDIRI" : "TEKAN BUAT JONGKOK";
+          if (squatIconEl) squatIconEl.innerHTML = squat ? "&#9650;" : "&#9660;";
+          if (btnSquatEl) {
+            btnSquatEl.classList.toggle("is-squat", squat);
+            btnSquatEl.classList.toggle("pulse", !squat && (state === "aim" || state === "menu"));
+          }
+          if (btnPushEl) btnPushEl.classList.toggle("not-ready", !squat);
+        }
+        function setPosture(toSquat) {
+          if (state === "fall" || state === "strain" || state === "splash" || state === "levelEnd" || state === "over") return;
+          if ((posture === "squat") === toSquat) { updatePostureUI(); return; }
+          posture = toSquat ? "squat" : "stand";
+          squatTarget = toSquat ? 1 : 0;
+          if (toSquat) {
+            // pas turun jongkok badan kepleset sedikit, ini yang bikin bidikan makin susah
+            charVX += (Math.random() < 0.5 ? -1 : 1) * (70 + Math.random() * 90 + level * 12);
+            sfx("squat");
+          } else {
+            sfx("stand");
+          }
+          updatePostureUI();
+        }
+        function togglePosture() { setPosture(posture !== "squat"); }
+        function resetPosture() {
+          posture = "stand"; squatAmt = 0; squatTarget = 0;
+          updatePostureUI();
+        }
+
         function startGame() {
           score = 0; level = 1; combo = 0; bestCombo = 0;
           savedThisRun = false;
@@ -516,6 +595,7 @@
           levelScore = 0; dropsLeft = DROPS_PER_LEVEL;
           splats = []; particles = []; floaters = []; poop = null;
           charX = HOLE_X; charVX = 0; lastResult = null; faceMode = "idle";
+          resetPosture();
           var c0 = cfg();
           flies = [];
           for (var fi = 0; fi < c0.flies; fi++) {
@@ -532,6 +612,18 @@
 
         function doPush() {
           if (state !== "aim") return;
+          if (!isSquatted()) {
+            // lagi berdiri: belum bisa ngeden, harus jongkok dulu
+            sfx("denied");
+            if (btnPushEl) {
+              btnPushEl.classList.remove("denied");
+              void btnPushEl.offsetWidth;
+              btnPushEl.classList.add("denied");
+            }
+            if (btnSquatEl) btnSquatEl.classList.add("pulse");
+            floaters.push({ x: Math.max(70, Math.min(W - 70, charX)), y: 150, t: 0, text: "!", color: "#e04e2d", label: "JONGKOK DULU!" });
+            return;
+          }
           ac();
           state = "strain"; stateT = 0; faceMode = "strain";
           sfx("strain");
@@ -598,6 +690,8 @@
         function afterSplash() {
           faceMode = "idle"; lastResult = null;
           if (dropsLeft > 0) {
+            // habis selesai, dia berdiri lagi. Jongkok lagi buat giliran berikutnya.
+            resetPosture();
             newWind();
             state = "aim"; stateT = 0;
           } else if (levelScore >= cfg().target) {
@@ -637,6 +731,12 @@
           stateT += dt;
           var c = cfg();
 
+          // animasi jongkok / berdiri
+          if (Math.abs(squatTarget - squatAmt) > 0.001) {
+            squatAmt += (squatTarget - squatAmt) * Math.min(1, dt * 11);
+            if (Math.abs(squatTarget - squatAmt) <= 0.02) squatAmt = squatTarget;
+          }
+
           // sudden gusts: wind can surge mid-aim and mid-fall
           if (state === "aim" || state === "fall" || state === "strain") {
             gustT -= dt;
@@ -645,11 +745,11 @@
               gustT = 0.55 + Math.random() * 0.95;
               updateWindBadge();
             }
-            // random body jolt while aiming
+            // random body jolt while aiming (full pas jongkok, kecil pas berdiri)
             if (state === "aim") {
               joltT -= dt;
               if (joltT <= 0) {
-                charVX += (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 210 + level * 26);
+                charVX += (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 210 + level * 26) * (0.25 + squatAmt * 0.75);
                 joltT = 0.65 + Math.random() * 1.25;
               }
             }
@@ -664,10 +764,12 @@
           }
 
           if (state === "aim" || state === "strain" || state === "menu") {
-            var sway = Math.sin(elapsed * c.swayFreq * 2.7) * c.swayAmp
+            // berdiri jauh lebih stabil, jongkok baru goyang full. Pas transisi jongkok goyangnya ikut naik.
+            var postureFactor = 0.32 + squatAmt * 0.68;
+            var sway = (Math.sin(elapsed * c.swayFreq * 2.7) * c.swayAmp
                      + Math.sin(elapsed * c.swayFreq * 7.2) * c.swayAmp * 0.38
-                     + Math.sin(elapsed * c.swayFreq * 14.0 + 1.7) * c.swayAmp * 0.22;
-            var accel = sway + effWind() * 255;
+                     + Math.sin(elapsed * c.swayFreq * 14.0 + 1.7) * c.swayAmp * 0.22) * postureFactor;
+            var accel = sway + effWind() * 255 * (0.45 + squatAmt * 0.55);
             if (input.left) accel -= 1850;
             if (input.right) accel += 1850;
             if (dragX !== null) {
@@ -948,7 +1050,7 @@
         function drawFlies() {
           flies.forEach(function (f) {
             var fx = charX + Math.cos(f.ang) * f.rad;
-            var fy = 258 + Math.sin(f.ang * 1.3) * 20 + f.yOff + Math.sin(elapsed * 23 + f.rad) * 3;
+            var fy = 258 - (1 - squatAmt) * 84 + Math.sin(f.ang * 1.3) * 20 + f.yOff + Math.sin(elapsed * 23 + f.rad) * 3;
             ctx.fillStyle = "rgba(255,255,255,.65)";
             var flap = Math.sin(elapsed * 60 + f.rad) * 0.2;
             ctx.beginPath(); ctx.ellipse(fx - 3.4, fy - 3.4, 3.4, 1.8, -0.6 + flap, 0, 7); ctx.fill();
@@ -971,6 +1073,7 @@
 
         function drawAimGuide() {
           if (state !== "aim") return;
+          if (squatAmt < 0.85) return; // garis bidik cuma muncul pas sudah jongkok penuh
           var x = charX + tilt * 52, y = 348, vx = charVX * 0.55, vy = 0;
           var dt = 0.045;
           ctx.fillStyle = "rgba(224,78,45,.55)";
@@ -1004,32 +1107,44 @@
 
         function drawCharacter() {
           var feetY = 452;
+          var s = squatAmt; // 0 berdiri, 1 jongkok
+          var lift = (1 - s) * 96; // badan naik pas berdiri
+          var footSpread = 34 + s * 24; // kaki rapat pas berdiri, melebar pas jongkok
+          var ankleMag = footSpread - 17;
+          var kneeMag = ankleMag + s * 15;
+          var kneeY = -85 * (1 - s) + -62 * s;
+          var shortsTopY = -78 - lift;
+          var shortsBotY = -48 - lift;
           ctx.save();
           ctx.translate(charX, feetY);
           var squish = state === "strain" ? Math.sin(elapsed * 55) * 1.6 : 0;
-          ctx.rotate(tilt);
+          ctx.rotate(tilt * (0.4 + s * 0.6));
           ctx.translate(0, squish);
 
           // shoes
           ctx.fillStyle = "#e04e2d";
-          rr(-58, -12, 34, 12, 6); ctx.fill();
-          rr(24, -12, 34, 12, 6); ctx.fill();
+          rr(-footSpread, -12, 34, 12, 6); ctx.fill();
+          rr(footSpread - 34, -12, 34, 12, 6); ctx.fill();
           ctx.fillStyle = "#fff";
-          rr(-58, -5, 34, 5, 2); ctx.fill();
-          rr(24, -5, 34, 5, 2); ctx.fill();
+          rr(-footSpread, -5, 34, 5, 2); ctx.fill();
+          rr(footSpread - 34, -5, 34, 5, 2); ctx.fill();
           // pants bunched at ankles
           ctx.fillStyle = "#3c5a80";
-          rr(-56, -26, 30, 16, 7); ctx.fill();
-          rr(26, -26, 30, 16, 7); ctx.fill();
-          // legs (skin) up to knees
+          rr(-footSpread + 2, -26, 30, 16, 7); ctx.fill();
+          rr(footSpread - 32, -26, 30, 16, 7); ctx.fill();
+          // legs (skin): betis ke lutut, lalu paha ke celana. Lutut menekuk pas jongkok, lurus pas berdiri.
           ctx.strokeStyle = "#f2b183"; ctx.lineWidth = 13; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.moveTo(-42, -20); ctx.lineTo(-56, -62); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(42, -20); ctx.lineTo(56, -62); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-ankleMag, -20); ctx.lineTo(-kneeMag, kneeY); ctx.lineTo(-30, shortsBotY + 4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ankleMag, -20); ctx.lineTo(kneeMag, kneeY); ctx.lineTo(30, shortsBotY + 4); ctx.stroke();
           // shorts
           ctx.fillStyle = "#2f4d73";
           ctx.beginPath();
-          ctx.moveTo(-40, -78); ctx.lineTo(40, -78); ctx.lineTo(52, -48); ctx.lineTo(14, -48);
-          ctx.lineTo(0, -62); ctx.lineTo(-14, -48); ctx.lineTo(-52, -48); ctx.closePath(); ctx.fill();
+          ctx.moveTo(-40, shortsTopY); ctx.lineTo(40, shortsTopY); ctx.lineTo(46, shortsBotY); ctx.lineTo(14, shortsBotY);
+          ctx.lineTo(0, shortsBotY - 14); ctx.lineTo(-14, shortsBotY); ctx.lineTo(-46, shortsBotY); ctx.closePath(); ctx.fill();
+
+          // badan bagian atas (kaos, lengan, kepala) ikut naik pas berdiri
+          ctx.save();
+          ctx.translate(0, -lift);
           // torso (shirt)
           var tg = ctx.createLinearGradient(0, -150, 0, -70);
           tg.addColorStop(0, "#17a398"); tg.addColorStop(1, "#0e7c74");
@@ -1099,6 +1214,7 @@
             ctx.beginPath(); ctx.moveTo(16, -191); ctx.lineTo(6, -188); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(-5, -165); ctx.lineTo(5, -165); ctx.stroke();
           }
+          ctx.restore(); // tutup translate badan atas
           ctx.restore();
         }
 
@@ -1120,6 +1236,19 @@
           });
           drawAimGuide();
           drawCharacter();
+          // petunjuk pas lagi berdiri: harus jongkok dulu
+          if ((state === "aim" || state === "menu") && posture === "stand") {
+            var hintY = 100 + (reduced ? 0 : Math.sin(elapsed * 4) * 4);
+            var hintX = Math.max(86, Math.min(W - 86, charX));
+            ctx.fillStyle = "rgba(90,58,18,.92)";
+            rr(hintX - 82, hintY - 17, 164, 34, 17); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(hintX - 8, hintY + 16); ctx.lineTo(hintX + 8, hintY + 16); ctx.lineTo(hintX, hintY + 27); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#ffe9b8";
+            ctx.textAlign = "center";
+            ctx.font = "800 14px 'Baloo 2', sans-serif";
+            ctx.fillText("JONGKOK DULU! " + String.fromCharCode(9660), hintX, hintY + 5);
+          }
           drawDipper();
           drawFlies();
           if (poop) drawPoopShape(poop.x, poop.y, poop.size, Math.sin(poop.rot) * 0.4);
@@ -1168,6 +1297,15 @@
         bindHold(document.getElementById("btnLeft"), "left");
         bindHold(document.getElementById("btnRight"), "right");
 
+        var btnSquat = document.getElementById("btnSquat");
+        btnSquat.addEventListener("pointerdown", function (e) {
+          e.preventDefault(); btnSquat.classList.add("pressed"); ac(); togglePosture();
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+          btnSquat.addEventListener(ev, function () { btnSquat.classList.remove("pressed"); });
+        });
+        btnSquat.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
         var btnPush = document.getElementById("btnPush");
         btnPush.addEventListener("pointerdown", function (e) { e.preventDefault(); btnPush.classList.add("pressed"); doPush(); });
         ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
@@ -1194,7 +1332,10 @@
           if (e.repeat) { if (["ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault(); return; }
           if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { input.left = true; e.preventDefault(); }
           else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { input.right = true; e.preventDefault(); }
-          else if (e.key === " " || e.key === "ArrowDown") {
+          else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S" || e.key === "j" || e.key === "J") {
+            e.preventDefault(); ac(); togglePosture();
+          }
+          else if (e.key === " ") {
             e.preventDefault();
             if (state === "menu") { ovStart.classList.remove("on"); startGame(); }
             else doPush();
@@ -1232,6 +1373,7 @@
 
         renderBoard();
         updateHUD();
+        updatePostureUI();
         updateWindBadge();
       })();
     </script>
