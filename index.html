@@ -239,11 +239,12 @@
         <div class="overlay on" id="ovStart">
           <div class="card">
             <h2>Jongkok. Bidik.<br />NGEDEN!</h2>
-            <p>Jaga posisi jongkokmu, lawan goyangan badan dan angin WC, lalu jatuhkan tepat ke lubang toilet.</p>
+            <p>Jongkok di jamban kayu tempo dulu: jaga posisimu, lawan goyangan badan dan angin, lalu jatuhkan tepat ke lubang.</p>
             <ul class="howto">
               <li><b>Tahan ◀ ▶</b> buat condong kiri / kanan</li>
               <li><b>Garis titik-titik</b> = perkiraan jatuhnya</li>
               <li><b>Tekan NGEDEN!</b> pas garisnya di tengah lubang</li>
+              <li><b>Rintangan naik tiap level:</b> lalat, gayung gantung, ayam kampung</li>
               <li>Kumpulkan skor level buat naik level</li>
             </ul>
             <button class="btn-main" id="btnStart" type="button">MULAI MAIN</button>
@@ -256,7 +257,7 @@
             <h2 id="lvTitle">Level 1 Beres!</h2>
             <div class="big-score" id="lvScore">0</div>
             <div class="sub" id="lvSub">Skor level ini</div>
-            <p id="lvMsg">Lubang toilet aman. Lanjut, anginnya makin iseng.</p>
+            <p id="lvMsg">Jamban aman. Lanjut, rintangannya nambah.</p>
             <button class="btn-main" id="btnNext" type="button">LANJUT LEVEL 2</button>
           </div>
         </div>
@@ -267,7 +268,7 @@
             <h2>Yah, Kurang Pas!</h2>
             <div class="big-score" id="finalScore">0</div>
             <div class="sub" id="finalSub">Total skor akhir</div>
-            <p id="overMsg">Skor level ini belum nyampe target. Lantai WC sudah dipel, coba lagi dari level 1.</p>
+            <p id="overMsg">Skor level ini belum nyampe target. Jamban sudah disiram, coba lagi dari level 1.</p>
             <div class="save-box" id="saveBox">
               <label for="playerName">MASUKKAN SKORMU KE PAPAN PERINGKAT</label>
               <div class="save-row">
@@ -314,10 +315,11 @@
           <li><b>Pas di tengah lubang</b> nilainya paling besar, tapi zona 100 sekarang super sempit. Makin jauh dari tengah, makin kecil.</li>
           <li><b>Kombo:</b> masuk lubang beruntun naikin pengali sampai x4. Sekali meleset ke lantai, kombo putus.</li>
           <li><b>Angin</b> berubah tiap giliran dan bisa datang hembusan mendadak di tengah jatuhnya, lihat lencana di pojok kiri atas. Makin tinggi level, angin dan goyangan makin liar, lubangnya juga menyempit.</li>
-          <li><b>Gerakan lebih susah:</b> badan sekarang lebih licin dan momentumnya susah direm, goyangannya bertambah gelombang liar, plus sentakan acak. Jangan tahan condong terus, ketuk-ketuk buat koreksi kecil.</li>
+          <li><b>Gerakan makin cepat:</b> goyangan badan, angin, dan jatuhnya sekarang lebih ngebut, badan juga lebih licin dan momentumnya susah direm, plus sentakan acak. Jangan tahan condong terus, ketuk-ketuk buat koreksi kecil.</li>
+          <li><b>Rintangan tiap level:</b> level 2 lalat iseng beterbangan dan sesekali nyenggol badanmu. Level 3 gayung gantung ayun-ayun di jalur jatuh, kalau kena bisa mentalin arah jatuhnya. Level 4 ayam kampung keliaran di depan jamban, jangan sampai kena dia, poinnya hangus dan kombo putus.</li>
         </ul>
         <div class="zone-table">
-          <span>PAS TENGAH · 100</span><span>KENA LUBANG · 60</span><span>PINGGIR LUBANG · 40</span><span>KENA PORSELEN · 10</span><span>KE LANTAI · 0</span>
+          <span>PAS TENGAH · 100</span><span>KENA LUBANG · 60</span><span>PINGGIR LUBANG · 40</span><span>KENA PAPAN · 10</span><span>KE TANAH · 0</span>
         </div>
       </section>
     </main>
@@ -385,6 +387,8 @@
           else if (name === "good") { tone(523, 523, 0.09, "sine", 0.14); tone(784, 784, 0.14, "sine", 0.14, 0.09); }
           else if (name === "fail") { tone(220, 110, 0.3, "sawtooth", 0.1); }
           else if (name === "levelup") { tone(523, 523, 0.1, "triangle", 0.16); tone(659, 659, 0.1, "triangle", 0.16, 0.1); tone(784, 784, 0.1, "triangle", 0.16, 0.2); tone(1046, 1046, 0.22, "triangle", 0.18, 0.3); }
+          else if (name === "bonk") { tone(240, 120, 0.12, "square", 0.14); tone(520, 300, 0.08, "triangle", 0.1, 0.01); }
+          else if (name === "squawk") { tone(700, 1200, 0.09, "sawtooth", 0.12); tone(650, 1100, 0.1, "sawtooth", 0.12, 0.1); }
         }
         document.getElementById("soundBtn").addEventListener("click", function () {
           soundOn = !soundOn;
@@ -407,17 +411,23 @@
         var input = { left: false, right: false };
         var dragX = null;
         var gust = 0, gustT = 0, joltT = 1.2;
+        var flies = [], dipper = null, chicken = null, buzzT = 1.6, dipperCool = 0;
         var leaderboard = [], savedThisRun = false, lastEntryId = 0;
 
         function levelCfg(n) {
           return {
-            windMax: 0.75 + n * 0.8,
-            swayAmp: 390 + n * 135,
-            swayFreq: 1.18 + n * 0.3,
+            windMax: 0.85 + n * 0.9,
+            swayAmp: 450 + n * 160,
+            swayFreq: 1.42 + n * 0.36,
             holeRx: Math.max(26, 44 - (n - 1) * 4),
             target: 260 + (n - 1) * 70,
             quake: n >= 2 ? (n - 1) * 1.5 : 0,
-            gustMax: 0.55 + n * 0.32
+            gustMax: 0.65 + n * 0.36,
+            flies: n >= 2 ? Math.min(3, 1 + Math.floor((n - 2) / 2)) : 0,
+            dipper: n >= 3,
+            dipperSpeed: 1.5 + n * 0.24,
+            chicken: n >= 4,
+            chickenSpeed: 58 + n * 17
           };
         }
         function cfg() { return levelCfg(level); }
@@ -439,7 +449,7 @@
           var ch = w < 0 ? "◀" : "▶";
           var s = ""; for (var i = 0; i < n; i++) s += ch;
           windArrows.textContent = s;
-          windText.textContent = a < 0.9 ? "SEPOI" : (a < 1.9 ? "KENCANG" : "BADAI WC");
+          windText.textContent = a < 0.9 ? "SEPOI" : (a < 1.9 ? "KENCANG" : "BADAI JAMBAN");
         }
         function updateHUD() {
           hudScore.textContent = score;
@@ -506,6 +516,15 @@
           levelScore = 0; dropsLeft = DROPS_PER_LEVEL;
           splats = []; particles = []; floaters = []; poop = null;
           charX = HOLE_X; charVX = 0; lastResult = null; faceMode = "idle";
+          var c0 = cfg();
+          flies = [];
+          for (var fi = 0; fi < c0.flies; fi++) {
+            flies.push({ ang: Math.random() * Math.PI * 2, rad: 44 + fi * 13, speed: 5.5 + Math.random() * 3.5 + level * 0.3, yOff: -14 + fi * 16 });
+          }
+          dipper = c0.dipper ? { pivotX: HOLE_X + (Math.random() * 130 - 65), phase: Math.random() * 6.28, x: HOLE_X, y: 390, vx: 0, px: HOLE_X, py: 390 } : null;
+          chicken = c0.chicken ? { x: Math.random() < 0.5 ? -30 : W + 30, dir: 0, peck: Math.random() * 6 } : null;
+          if (chicken) chicken.dir = chicken.x < 0 ? 1 : -1;
+          buzzT = 1.4; dipperCool = 0;
           newWind();
           state = "aim"; stateT = 0;
           updateHUD();
@@ -521,7 +540,7 @@
           poop = {
             x: charX + tilt * 52,
             y: 348,
-            vx: charVX * 0.48,
+            vx: charVX * 0.55,
             vy: 0,
             rot: 0,
             size: 15 + Math.random() * 3
@@ -532,14 +551,16 @@
         }
 
         function land() {
+          var kind, base, label;
+          var hitChicken = chicken && Math.abs(poop.x - chicken.x) < 32;
           var dx = Math.abs(poop.x - HOLE_X);
           var rx = cfg().holeRx;
-          var kind, base, label;
-          if (dx <= rx * 0.18) { kind = "perfect"; base = 100; label = "PAS DI TENGAH!"; }
+          if (hitChicken) { kind = "chicken"; base = 0; label = "KENA AYAM!"; }
+          else if (dx <= rx * 0.18) { kind = "perfect"; base = 100; label = "PAS DI TENGAH!"; }
           else if (dx <= rx * 0.55) { kind = "good"; base = 60; label = "KENA LUBANG!"; }
           else if (dx <= rx) { kind = "edge"; base = 40; label = "PINGGIR LUBANG!"; }
-          else if (dx <= rx + 58) { kind = "rim"; base = 10; label = "KENA PORSELEN"; }
-          else { kind = "miss"; base = 0; label = "MELESET KE LANTAI!"; }
+          else if (dx <= rx + 58) { kind = "rim"; base = 10; label = "KENA PAPAN KAYU"; }
+          else { kind = "miss"; base = 0; label = "MELESET KE TANAH!"; }
 
           var points = 0;
           if (kind === "perfect" || kind === "good" || kind === "edge") {
@@ -555,13 +576,20 @@
             combo = 0;
             points = base;
             faceMode = "sad";
-            splats.push({ x: poop.x, y: HOLE_Y + 14 + Math.random() * 26, r: 12 + Math.random() * 9 });
-            if (kind === "rim") { sfx("splat"); burst(poop.x, HOLE_Y, "#cbb59a", 5); }
-            else { sfx("splat"); sfx("fail"); }
+            if (kind === "chicken") {
+              burst(chicken.x, 490, "#ffffff", 12);
+              burst(chicken.x, 490, "#f5d76e", 5);
+              sfx("squawk");
+              chicken.dir = chicken.x < HOLE_X ? -1 : 1;
+            } else {
+              splats.push({ x: poop.x, y: HOLE_Y + 14 + Math.random() * 26, r: 12 + Math.random() * 9 });
+              if (kind === "rim") { sfx("splat"); burst(poop.x, HOLE_Y, "#cbb59a", 5); }
+              else { sfx("splat"); sfx("fail"); }
+            }
           }
           score += points; levelScore += points;
           lastResult = { kind: kind, points: points, label: label };
-          floaters.push({ x: Math.max(50, Math.min(W - 50, poop.x)), y: HOLE_Y - 44, t: 0, text: (points > 0 ? "+" + points : "0"), color: kind === "miss" ? "#e04e2d" : (kind === "perfect" ? "#f5a623" : "#0a5c56"), label: label });
+          floaters.push({ x: Math.max(50, Math.min(W - 50, poop.x)), y: HOLE_Y - 44, t: 0, text: (points > 0 ? "+" + points : "0"), color: (kind === "miss" || kind === "chicken") ? "#e04e2d" : (kind === "perfect" ? "#f5a623" : "#0a5c56"), label: label });
           poop = null;
           state = "splash"; stateT = 0;
           updateHUD();
@@ -578,9 +606,10 @@
             document.getElementById("lvScore").textContent = levelScore;
             document.getElementById("lvSub").textContent = "Skor level ini · target " + cfg().target + " · total " + score;
             document.getElementById("lvMsg").textContent =
-              level === 1 ? "Lubang toilet aman. Lanjut, anginnya makin iseng." :
-              level === 2 ? "Angin WC sudah lewat. Berikutnya lantainya mulai goyang." :
-              "Makin liar aja ini WC. Lubangnya juga makin sempit. Berani lanjut?";
+              level === 1 ? "Jamban aman. Level berikutnya lalat iseng mulai beterbangan di sekitar kepala." :
+              level === 2 ? "Lalat beres. Berikutnya gayung gantung ayun-ayun tepat di jalur jatuhnya, bisa mentalin bidikanmu." :
+              level === 3 ? "Gayung lolos. Berikutnya ada ayam kampung keliaran di depan jamban. Jangan sampai kena dia!" :
+              "Semua rintangan keluar barengan sekarang: lalat, gayung, ayam, plus lantai goyang. Berani lanjut?";
             document.getElementById("btnNext").textContent = "LANJUT LEVEL " + (level + 1);
             ovLevel.classList.add("on");
             sfx("levelup");
@@ -589,7 +618,7 @@
             document.getElementById("finalScore").textContent = score;
             document.getElementById("finalSub").textContent = "Total skor akhir · sampai level " + level + " · kombo terbaik x" + Math.min(bestCombo, 4);
             document.getElementById("overMsg").textContent =
-              "Skor level ini " + levelScore + ", targetnya " + cfg().target + ". Lantai WC sudah dipel, coba lagi dari level 1.";
+              "Skor level ini " + levelScore + ", targetnya " + cfg().target + ". Jamban sudah disiram bersih, coba lagi dari level 1.";
             ovOver.classList.add("on");
             sfx("fail");
           }
@@ -613,44 +642,79 @@
             gustT -= dt;
             if (gustT <= 0) {
               gust = (Math.random() * 2 - 1) * c.gustMax;
-              gustT = 0.7 + Math.random() * 1.2;
+              gustT = 0.55 + Math.random() * 0.95;
               updateWindBadge();
             }
             // random body jolt while aiming
             if (state === "aim") {
               joltT -= dt;
               if (joltT <= 0) {
-                charVX += (Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 180 + level * 22);
-                joltT = 0.9 + Math.random() * 1.7;
+                charVX += (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 210 + level * 26);
+                joltT = 0.65 + Math.random() * 1.25;
+              }
+            }
+            // lalat iseng sesekali nyenggol badan pas lagi membidik
+            if (flies.length && (state === "aim" || state === "strain")) {
+              buzzT -= dt;
+              if (buzzT <= 0) {
+                charVX += (Math.random() < 0.5 ? -1 : 1) * (90 + Math.random() * 110);
+                buzzT = 1.1 + Math.random() * 1.5;
               }
             }
           }
 
           if (state === "aim" || state === "strain" || state === "menu") {
-            var sway = Math.sin(elapsed * c.swayFreq * 2.1) * c.swayAmp
-                     + Math.sin(elapsed * c.swayFreq * 5.7) * c.swayAmp * 0.38
-                     + Math.sin(elapsed * c.swayFreq * 11.3 + 1.7) * c.swayAmp * 0.22;
-            var accel = sway + effWind() * 210;
-            if (input.left) accel -= 1480;
-            if (input.right) accel += 1480;
+            var sway = Math.sin(elapsed * c.swayFreq * 2.7) * c.swayAmp
+                     + Math.sin(elapsed * c.swayFreq * 7.2) * c.swayAmp * 0.38
+                     + Math.sin(elapsed * c.swayFreq * 14.0 + 1.7) * c.swayAmp * 0.22;
+            var accel = sway + effWind() * 255;
+            if (input.left) accel -= 1850;
+            if (input.right) accel += 1850;
             if (dragX !== null) {
               accel += (dragX - charX) * 20;
             }
             charVX += accel * dt;
-            charVX *= Math.exp(-(input.left || input.right || dragX !== null ? 1.55 : 2.15) * dt);
+            charVX *= Math.exp(-(input.left || input.right || dragX !== null ? 1.4 : 1.95) * dt);
             charX += charVX * dt;
             if (charX < 64) { charX = 64; charVX = Math.abs(charVX) * 0.45; }
             if (charX > W - 64) { charX = W - 64; charVX = -Math.abs(charVX) * 0.45; }
             tilt = Math.max(-0.36, Math.min(0.36, charVX / 780 + Math.sin(elapsed * 3.1) * 0.035));
-            if (state === "strain" && stateT > 0.34) { spawnPoop(); }
+            if (state === "strain" && stateT > 0.3) { spawnPoop(); }
+          }
+
+          // ---- rintangan: lalat, gayung gantung, ayam ----
+          for (var fi2 = 0; fi2 < flies.length; fi2++) { flies[fi2].ang += flies[fi2].speed * dt; }
+          if (dipper) {
+            dipper.px = dipper.x; dipper.py = dipper.y;
+            var dAng = Math.sin(elapsed * c.dipperSpeed + dipper.phase) * 0.17;
+            dipper.x = dipper.pivotX + Math.sin(dAng) * 396;
+            dipper.y = -6 + Math.cos(dAng) * 396;
+            dipper.vx = dt > 0 ? (dipper.x - dipper.px) / dt : 0;
+          }
+          if (dipperCool > 0) dipperCool -= dt;
+          if (chicken) {
+            chicken.x += chicken.dir * c.chickenSpeed * dt;
+            chicken.peck += dt;
+            if (chicken.x > W - 26) { chicken.x = W - 26; chicken.dir = -1; }
+            if (chicken.x < 26) { chicken.x = 26; chicken.dir = 1; }
           }
 
           if (state === "fall" && poop) {
-            poop.vy += 1480 * dt;
-            poop.vx += effWind() * 175 * dt;
+            poop.vy += 1750 * dt;
+            poop.vx += effWind() * 215 * dt;
             poop.x += poop.vx * dt;
             poop.y += poop.vy * dt;
-            poop.rot += dt * 4.1;
+            poop.rot += dt * 5.2;
+            if (dipper && dipperCool <= 0) {
+              var ddx = poop.x - dipper.x, ddy = poop.y - dipper.y;
+              if (ddx * ddx + ddy * ddy < 32 * 32) {
+                poop.vx = dipper.vx * 0.85 + (ddx < 0 ? -70 : 70);
+                poop.vy *= 0.35;
+                dipperCool = 0.3;
+                burst(dipper.x, dipper.y + 8, "#bfe3f5", 7);
+                sfx("bonk");
+              }
+            }
             if (poop.y >= HOLE_Y - 4) { poop.y = HOLE_Y - 4; land(); }
           }
 
@@ -686,19 +750,35 @@
         }
 
         function drawBackground() {
-          // wall
+          // dinding anyaman bambu (gedek) khas rumah tempo dulu
           var g = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
-          g.addColorStop(0, "#cdeee8"); g.addColorStop(1, "#a9dcd2");
+          g.addColorStop(0, "#d9b878"); g.addColorStop(1, "#bd9757");
           ctx.fillStyle = g; ctx.fillRect(0, 0, W, FLOOR_Y);
-          // wall tiles
-          ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2;
-          for (var x = 0; x <= W; x += 52) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR_Y); ctx.stroke(); }
-          for (var y = 0; y <= FLOOR_Y; y += 52) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+          var s = 34;
+          for (var yy = 0; yy < FLOOR_Y; yy += s) {
+            for (var xx = 0; xx < W; xx += s) {
+              var horiz = ((xx / s + yy / s) % 2 === 0);
+              ctx.fillStyle = horiz ? "rgba(255,240,200,.20)" : "rgba(120,84,32,.16)";
+              ctx.fillRect(xx, yy, s, s);
+            }
+          }
+          ctx.strokeStyle = "rgba(110,76,30,.35)"; ctx.lineWidth = 1.6;
+          for (var gx = 0; gx <= W; gx += s) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, FLOOR_Y); ctx.stroke(); }
+          for (var gy = 0; gy <= FLOOR_Y; gy += s) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+          // tiang kayu di kiri-kanan
+          ctx.fillStyle = "#7a5227"; ctx.fillRect(0, 0, 12, FLOOR_Y); ctx.fillRect(W - 12, 0, 12, FLOOR_Y);
+          ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(10, 0, 3, FLOOR_Y); ctx.fillRect(W - 13, 0, 3, FLOOR_Y);
+          // sarang laba-laba di pojok kiri atas
+          ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(52, 34); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(12, 22); ctx.lineTo(34, 40); ctx.stroke();
+          ctx.beginPath(); ctx.arc(12, 0, 26, 0.3, 1.1); ctx.stroke();
+          ctx.beginPath(); ctx.arc(12, 0, 40, 0.3, 1.1); ctx.stroke();
 
           // window with sky
           ctx.fillStyle = "#7ec8e3"; rr(292, 42, 96, 118, 10); ctx.fill();
           ctx.fillStyle = "#aee3f5"; ctx.beginPath(); ctx.arc(322, 82, 15, 0, 7); ctx.arc(348, 74, 19, 0, 7); ctx.arc(368, 84, 13, 0, 7); ctx.fill();
-          ctx.strokeStyle = "#0a5c56"; ctx.lineWidth = 5; rr(292, 42, 96, 118, 10); ctx.stroke();
+          ctx.strokeStyle = "#7a5227"; ctx.lineWidth = 5; rr(292, 42, 96, 118, 10); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(340, 42); ctx.lineTo(340, 160); ctx.moveTo(292, 101); ctx.lineTo(388, 101); ctx.stroke();
           // curtain fluttering with wind
           ctx.fillStyle = "rgba(255,107,74,.85)";
@@ -710,67 +790,174 @@
           ctx.quadraticCurveTo(298 + fl * 0.5, 74, 292, 42);
           ctx.fill();
 
-          // toilet paper holder (left wall)
-          ctx.fillStyle = "#0a5c56"; rr(26, 128, 10, 44, 4); ctx.fill();
-          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(52, 138, 17, 0, 7); ctx.fill();
-          ctx.fillStyle = "#d9d9d9"; ctx.beginPath(); ctx.arc(52, 138, 6, 0, 7); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,.92)";
-          var swayP = Math.sin(elapsed * 5.2) * 3 * Math.abs(effWind()) + effWind() * 9;
+          // handuk gantung di paku kayu, bergoyang kena angin
+          ctx.fillStyle = "#7a5227"; rr(30, 118, 8, 26, 3); ctx.fill();
+          var swayT = Math.sin(elapsed * 5.2) * 3 * Math.abs(effWind()) + effWind() * 9;
+          ctx.fillStyle = "#e8e2d2";
           ctx.beginPath();
-          ctx.moveTo(40, 150); ctx.lineTo(62, 150);
-          ctx.quadraticCurveTo(64 + swayP, 178, 58 + swayP, 204);
-          ctx.lineTo(42 + swayP * 0.6, 200);
-          ctx.quadraticCurveTo(40, 176, 40, 150);
+          ctx.moveTo(38, 132); ctx.lineTo(72, 132);
+          ctx.quadraticCurveTo(74 + swayT, 168, 68 + swayT, 200);
+          ctx.lineTo(42 + swayT * 0.6, 196);
+          ctx.quadraticCurveTo(38, 164, 38, 132);
           ctx.fill();
+          ctx.strokeStyle = "#c4553b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(41 + swayT * 0.75, 178); ctx.quadraticCurveTo(56 + swayT * 0.9, 182, 69 + swayT * 0.95, 180); ctx.stroke();
 
-          // floor
+          // tanah di bawah panggung jamban
           var fg = ctx.createLinearGradient(0, FLOOR_Y, 0, H);
-          fg.addColorStop(0, "#e8ddcb"); fg.addColorStop(1, "#d3c3a5");
+          fg.addColorStop(0, "#9a7a4e"); fg.addColorStop(1, "#77592f");
           ctx.fillStyle = fg; ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
-          ctx.strokeStyle = "rgba(122,96,58,.25)"; ctx.lineWidth = 2;
-          var rows = [430, 466, 508, 552];
-          for (var i = 0; i < rows.length; i++) { ctx.beginPath(); ctx.moveTo(0, rows[i]); ctx.lineTo(W, rows[i]); ctx.stroke(); }
-          for (var j = -2; j < 9; j++) { ctx.beginPath(); ctx.moveTo(j * 70 + 30, FLOOR_Y); ctx.lineTo(j * 70 - 6, H); ctx.stroke(); }
-          // baseboard
-          ctx.fillStyle = "#0e7c74"; ctx.fillRect(0, FLOOR_Y - 8, W, 10);
+          // batu-batu kecil di tanah (posisi tetap biar tidak berkedip)
+          ctx.fillStyle = "rgba(52,36,14,.4)";
+          [[36, 428, 5], [96, 452, 4], [330, 436, 5], [382, 470, 4], [150, 540, 5], [262, 548, 4], [52, 528, 4], [368, 536, 5], [196, 430, 3], [300, 522, 3]].forEach(function (st) {
+            ctx.beginPath(); ctx.ellipse(st[0], st[1], st[2], st[2] * 0.6, 0, 0, 7); ctx.fill();
+          });
+          // rumpun rumput di pojok bawah
+          ctx.strokeStyle = "#5c7a2e"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+          [[16, 556], [30, 558], [392, 556], [404, 552]].forEach(function (gp, gi) {
+            for (var b = -1; b <= 1; b++) {
+              ctx.beginPath(); ctx.moveTo(gp[0], gp[1]);
+              ctx.quadraticCurveTo(gp[0] + b * 5, gp[1] - 12, gp[0] + b * 9, gp[1] - 17 - (gi % 2) * 3);
+              ctx.stroke();
+            }
+          });
+          // balok kayu penopang dinding
+          ctx.fillStyle = "#6e4a22"; ctx.fillRect(0, FLOOR_Y - 6, W, 9);
+          ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(0, FLOOR_Y + 1, W, 2);
         }
 
-        function drawToilet() {
+        function drawJamban() {
           var rx = cfg().holeRx;
-          // shadow
-          ctx.fillStyle = "rgba(90,64,30,.18)";
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y + 26, 128, 26, 0, 0, 7); ctx.fill();
-          // porcelain plate
-          var pg = ctx.createLinearGradient(0, HOLE_Y - 34, 0, HOLE_Y + 34);
-          pg.addColorStop(0, "#ffffff"); pg.addColorStop(1, "#dcebe8");
+          // bayangan panggung di tanah
+          ctx.fillStyle = "rgba(50,32,10,.25)";
+          ctx.beginPath(); ctx.ellipse(HOLE_X, 522, 168, 20, 0, 0, 7); ctx.fill();
+          // kaki panggung
+          ctx.fillStyle = "#5d3d1c";
+          ctx.fillRect(HOLE_X - 150, 486, 16, 34);
+          ctx.fillRect(HOLE_X + 134, 486, 16, 34);
+          // sisi depan panggung: papan horizontal
+          var fg2 = ctx.createLinearGradient(0, 470, 0, 520);
+          fg2.addColorStop(0, "#8a5f30"); fg2.addColorStop(1, "#6e4a22");
+          ctx.fillStyle = fg2; ctx.fillRect(HOLE_X - 158, 472, 316, 44);
+          ctx.strokeStyle = "rgba(46,29,10,.5)"; ctx.lineWidth = 2;
+          [484, 498].forEach(function (yy) { ctx.beginPath(); ctx.moveTo(HOLE_X - 158, yy); ctx.lineTo(HOLE_X + 158, yy); ctx.stroke(); });
+          // permukaan papan tempat jongkok
+          var pg = ctx.createLinearGradient(0, 440, 0, 478);
+          pg.addColorStop(0, "#b98d54"); pg.addColorStop(1, "#9c7239");
           ctx.fillStyle = pg;
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y + 4, 122, 36, 0, 0, 7); ctx.fill();
-          ctx.strokeStyle = "#b9d2cd"; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y + 4, 122, 36, 0, 0, 7); ctx.stroke();
-          // hood (back splash guard)
-          ctx.fillStyle = "#f4faf8";
           ctx.beginPath();
-          ctx.moveTo(HOLE_X - 44, HOLE_Y - 22);
-          ctx.quadraticCurveTo(HOLE_X, HOLE_Y - 62, HOLE_X + 44, HOLE_Y - 22);
-          ctx.quadraticCurveTo(HOLE_X, HOLE_Y - 34, HOLE_X - 44, HOLE_Y - 22);
-          ctx.fill();
-          ctx.strokeStyle = "#b9d2cd"; ctx.stroke();
-          // foot ridges
-          ctx.strokeStyle = "rgba(14,124,116,.35)"; ctx.lineWidth = 3;
-          [-88, -74, 74, 88].forEach(function (off) {
-            ctx.beginPath(); ctx.moveTo(HOLE_X + off, HOLE_Y - 12); ctx.lineTo(HOLE_X + off, HOLE_Y + 18); ctx.stroke();
+          ctx.moveTo(HOLE_X - 158, 448);
+          ctx.lineTo(HOLE_X + 158, 448);
+          ctx.lineTo(HOLE_X + 150, 478);
+          ctx.lineTo(HOLE_X - 150, 478);
+          ctx.closePath(); ctx.fill();
+          // sambungan antar papan + paku
+          ctx.strokeStyle = "rgba(70,45,16,.55)"; ctx.lineWidth = 2;
+          [-104, -52, 0, 52, 104].forEach(function (off) {
+            ctx.beginPath(); ctx.moveTo(HOLE_X + off, 448); ctx.lineTo(HOLE_X + off * 0.95, 478); ctx.stroke();
           });
-          // the hole
-          var hg = ctx.createRadialGradient(HOLE_X, HOLE_Y, 2, HOLE_X, HOLE_Y, rx);
-          hg.addColorStop(0, "#0b2422"); hg.addColorStop(0.75, "#173d38"); hg.addColorStop(1, "#2c5a52");
+          ctx.fillStyle = "rgba(40,26,8,.7)";
+          [-140, -70, 70, 140].forEach(function (off) {
+            ctx.beginPath(); ctx.arc(HOLE_X + off, 454, 2.2, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.arc(HOLE_X + off * 0.96, 472, 2.2, 0, 7); ctx.fill();
+          });
+          // bekas pijakan kaki yang aus
+          ctx.fillStyle = "rgba(230,200,150,.35)";
+          ctx.beginPath(); ctx.ellipse(HOLE_X - 46, 458, 20, 6, 0, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(HOLE_X + 46, 458, 20, 6, 0, 0, 7); ctx.fill();
+          // lubang jamban: gelap ke bawah
+          var holeCY = HOLE_Y - 14;
+          var hg = ctx.createRadialGradient(HOLE_X, holeCY, 2, HOLE_X, holeCY, rx);
+          hg.addColorStop(0, "#060302"); hg.addColorStop(0.7, "#120a04"); hg.addColorStop(1, "#241407");
           ctx.fillStyle = hg;
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y, rx, rx * 0.34, 0, 0, 7); ctx.fill();
-          ctx.strokeStyle = "#9dbdb5"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y, rx, rx * 0.34, 0, 0, 7); ctx.stroke();
-          // perfect zone marker
-          ctx.strokeStyle = "rgba(245,166,35,.75)"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y, rx * 0.18, rx * 0.18 * 0.34, 0, 0, 7); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(HOLE_X, holeCY, rx, rx * 0.36, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = "#5d3d1c"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(HOLE_X, holeCY, rx, rx * 0.36, 0, 0, 7); ctx.stroke();
+          // zona pas tengah
+          ctx.strokeStyle = "rgba(245,166,35,.8)"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.ellipse(HOLE_X, holeCY, rx * 0.18, rx * 0.18 * 0.36, 0, 0, 7); ctx.stroke();
           ctx.setLineDash([]);
+          // ember seng berisi air + gayung, di samping kiri panggung
+          ctx.fillStyle = "#8d9aa0";
+          ctx.beginPath();
+          ctx.moveTo(30, 474); ctx.lineTo(86, 474); ctx.lineTo(80, 514); ctx.lineTo(36, 514); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#aebbc1"; ctx.fillRect(30, 474, 56, 6);
+          ctx.fillStyle = "#5f83a6";
+          ctx.beginPath(); ctx.ellipse(58, 477, 26, 5, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = "#c4553b";
+          ctx.beginPath(); ctx.ellipse(66, 466, 11, 6, 0.3, 0, 7); ctx.fill();
+          ctx.strokeStyle = "#c4553b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(74, 462); ctx.lineTo(88, 452); ctx.stroke();
+        }
+
+        function drawDipper() {
+          if (!dipper) return;
+          // tali dari langit-langit jamban
+          ctx.strokeStyle = "#5d3d1c"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(dipper.pivotX, -6); ctx.lineTo(dipper.x, dipper.y); ctx.stroke();
+          // gayung kayu bertangkai
+          ctx.save();
+          ctx.translate(dipper.x, dipper.y);
+          ctx.fillStyle = "#a5713a";
+          ctx.beginPath();
+          ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.lineTo(11, 20); ctx.lineTo(-11, 20); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#7c4f22"; ctx.fillRect(-15, -3, 30, 5);
+          ctx.fillStyle = "#5f83a6";
+          ctx.beginPath(); ctx.ellipse(0, 1, 12, 3.4, 0, 0, 7); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawChicken() {
+          if (!chicken) return;
+          var bob = Math.abs(Math.sin(elapsed * 10)) * 2;
+          var peck = Math.max(0, Math.sin(chicken.peck * 1.4)) > 0.86 ? 6 : 0;
+          ctx.save();
+          ctx.translate(chicken.x, 500 - bob);
+          ctx.scale(chicken.dir, 1);
+          // ekor
+          ctx.fillStyle = "#e8e2d2";
+          ctx.beginPath();
+          ctx.moveTo(-14, -16); ctx.lineTo(-26, -30); ctx.lineTo(-18, -12);
+          ctx.lineTo(-27, -18); ctx.lineTo(-13, -8); ctx.closePath(); ctx.fill();
+          // badan
+          ctx.fillStyle = "#f4efe2";
+          ctx.beginPath(); ctx.ellipse(0, -12, 17, 11, 0, 0, 7); ctx.fill();
+          // sayap
+          ctx.fillStyle = "#ddd2b8";
+          ctx.beginPath(); ctx.ellipse(-2, -12, 10, 6, -0.3, 0, 7); ctx.fill();
+          // kepala (menukik pas mematuk)
+          ctx.fillStyle = "#f4efe2";
+          ctx.beginPath(); ctx.arc(15, -22 + peck, 7, 0, 7); ctx.fill();
+          // jengger
+          ctx.fillStyle = "#e04e2d";
+          ctx.beginPath(); ctx.arc(13, -28 + peck, 3.4, 0, 7); ctx.arc(17, -29 + peck, 3, 0, 7); ctx.fill();
+          // paruh
+          ctx.fillStyle = "#f5a623";
+          ctx.beginPath(); ctx.moveTo(21, -23 + peck); ctx.lineTo(29, -20 + peck); ctx.lineTo(21, -18 + peck); ctx.closePath(); ctx.fill();
+          // mata
+          ctx.fillStyle = "#2b2118";
+          ctx.beginPath(); ctx.arc(16, -23 + peck, 1.6, 0, 7); ctx.fill();
+          // kaki melangkah
+          ctx.strokeStyle = "#f5a623"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+          var step = Math.sin(elapsed * 10) * 4;
+          ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(-4 + step, 4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(5, -2); ctx.lineTo(5 - step, 4); ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawFlies() {
+          flies.forEach(function (f) {
+            var fx = charX + Math.cos(f.ang) * f.rad;
+            var fy = 258 + Math.sin(f.ang * 1.3) * 20 + f.yOff + Math.sin(elapsed * 23 + f.rad) * 3;
+            ctx.fillStyle = "rgba(255,255,255,.65)";
+            var flap = Math.sin(elapsed * 60 + f.rad) * 0.2;
+            ctx.beginPath(); ctx.ellipse(fx - 3.4, fy - 3.4, 3.4, 1.8, -0.6 + flap, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(fx + 3.4, fy - 3.4, 3.4, 1.8, 0.6 - flap, 0, 7); ctx.fill();
+            ctx.fillStyle = "#33302a";
+            ctx.beginPath(); ctx.ellipse(fx, fy, 4.4, 3.2, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = "#a33b2a";
+            ctx.beginPath(); ctx.arc(fx + 3, fy - 0.8, 1.3, 0, 7); ctx.fill();
+          });
         }
 
         function drawSplats() {
@@ -784,11 +971,11 @@
 
         function drawAimGuide() {
           if (state !== "aim") return;
-          var x = charX + tilt * 52, y = 348, vx = charVX * 0.48, vy = 0;
+          var x = charX + tilt * 52, y = 348, vx = charVX * 0.55, vy = 0;
           var dt = 0.045;
           ctx.fillStyle = "rgba(224,78,45,.55)";
           for (var i = 0; i < 26; i++) {
-            vy += 1480 * dt; vx += effWind() * 175 * dt; x += vx * dt; y += vy * dt;
+            vy += 1750 * dt; vx += effWind() * 215 * dt; x += vx * dt; y += vy * dt;
             if (y >= HOLE_Y - 4) break;
             if (i % 2 === 0) { ctx.beginPath(); ctx.arc(x, y, 3.4 - i * 0.06, 0, 7); ctx.fill(); }
           }
@@ -923,8 +1110,9 @@
             ctx.translate(Math.sin(elapsed * 39) * c.quake, Math.cos(elapsed * 47) * c.quake * 0.7);
           }
           drawBackground();
+          drawJamban();
           drawSplats();
-          drawToilet();
+          drawChicken();
           // wind streaks
           ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
           streaks.forEach(function (s) {
@@ -932,6 +1120,8 @@
           });
           drawAimGuide();
           drawCharacter();
+          drawDipper();
+          drawFlies();
           if (poop) drawPoopShape(poop.x, poop.y, poop.size, Math.sin(poop.rot) * 0.4);
           // particles
           particles.forEach(function (p) {
