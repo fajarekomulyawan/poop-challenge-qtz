@@ -108,6 +108,7 @@
         background: var(--panel); border-radius: 20px; padding: 22px 20px 18px;
         max-width: 340px; width: 100%; box-shadow: var(--shadow);
         border: 3px solid var(--line);
+        max-height: 100%; overflow-y: auto;
       }
       .card h2 { font-family: "Baloo 2", sans-serif; font-size: 27px; margin: 0 0 6px; line-height: 1.12; }
       .card p { margin: 0 0 10px; color: var(--ink-soft); font-weight: 700; font-size: 14.5px; line-height: 1.45; }
@@ -160,6 +161,58 @@
       .zone-table span {
         font-size: 11.5px; font-weight: 900; padding: 5px 9px; border-radius: 999px;
         background: var(--panel-2); border: 1.5px solid var(--line);
+      }
+
+      /* ---------- Leaderboard ---------- */
+      .board {
+        margin-top: 14px; background: var(--panel); border: 2px solid var(--line);
+        border-radius: 16px; padding: 14px 16px 10px;
+      }
+      .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .board h3 { font-family: "Baloo 2", sans-serif; margin: 0; font-size: 19px; }
+      .board .board-note { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+      .board-empty { padding: 14px 4px 10px; color: var(--ink-soft); font-weight: 700; font-size: 13.5px; line-height: 1.5; }
+      .board-list { list-style: none; margin: 10px 0 4px; padding: 0; }
+      .board-row {
+        display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center;
+        padding: 9px 10px; border-radius: 12px; margin-bottom: 6px;
+        background: var(--panel-2); border: 1.5px solid var(--line);
+      }
+      .board-row.me { border-color: var(--gold); background: #fff8e6; }
+      @media (prefers-color-scheme: dark) { .board-row.me { background: #3a2f14; } }
+      .rank {
+        width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 15px;
+        background: var(--panel); border: 2px solid var(--line); color: var(--ink);
+      }
+      .rank.r1 { background: #f5a623; border-color: #d98e0b; color: #fff; }
+      .rank.r2 { background: #b9c6c2; border-color: #93a8a2; color: #17322e; }
+      .rank.r3 { background: #d08a4a; border-color: #b06f33; color: #fff; }
+      .board-name { font-weight: 900; font-size: 14.5px; line-height: 1.2; word-break: break-word; }
+      .board-meta { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: 2px; }
+      .board-score { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 20px; color: var(--teal); text-align: right; line-height: 1; }
+      .board-score small { display: block; font-family: "Nunito", sans-serif; font-size: 10px; font-weight: 900; letter-spacing: .08em; color: var(--ink-soft); margin-top: 3px; }
+      .save-box { margin: 12px 0 10px; text-align: left; }
+      .save-box label { display: block; font-size: 12px; font-weight: 900; letter-spacing: .06em; color: var(--ink-soft); margin-bottom: 6px; }
+      .save-row { display: flex; gap: 8px; }
+      .save-row input {
+        flex: 1; min-width: 0; min-height: 48px; border: 2px solid var(--line); border-radius: 12px;
+        padding: 10px 12px; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 15px;
+        background: var(--panel-2); color: var(--ink);
+      }
+      .save-row input:focus { outline: 3px solid rgba(14,124,116,.35); border-color: var(--teal); }
+      .btn-save {
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 15px;
+        background: var(--teal); color: #fff; border: none; border-radius: 12px;
+        padding: 10px 14px; min-height: 48px; cursor: pointer; box-shadow: 0 4px 0 var(--teal-dark); white-space: nowrap;
+      }
+      .btn-save:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--teal-dark); }
+      .btn-save:disabled { opacity: .5; pointer-events: none; }
+      .save-msg { font-size: 12.5px; font-weight: 800; color: var(--teal); margin-top: 7px; min-height: 16px; text-align: center; }
+      .btn-ghost {
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 15px;
+        background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 14px;
+        padding: 11px 18px; min-height: 48px; cursor: pointer; width: 100%; margin-top: 8px;
       }
     </style>
   </head>
@@ -215,7 +268,16 @@
             <div class="big-score" id="finalScore">0</div>
             <div class="sub" id="finalSub">Total skor akhir</div>
             <p id="overMsg">Skor level ini belum nyampe target. Lantai WC sudah dipel, coba lagi dari level 1.</p>
+            <div class="save-box" id="saveBox">
+              <label for="playerName">MASUKKAN SKORMU KE PAPAN PERINGKAT</label>
+              <div class="save-row">
+                <input id="playerName" type="text" maxlength="20" placeholder="Nama kamu" autocomplete="off" />
+                <button class="btn-save" id="btnSaveScore" type="button">SIMPAN</button>
+              </div>
+              <div class="save-msg" id="saveMsg" aria-live="polite"></div>
+            </div>
             <button class="btn-main" id="btnRetry" type="button">MAIN DARI AWAL</button>
+            <button class="btn-ghost" id="btnViewBoard" type="button">LIHAT PAPAN PERINGKAT</button>
           </div>
         </div>
       </div>
@@ -234,13 +296,25 @@
       </div>
       <p class="keys-hint">Keyboard: tahan <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> atau <kbd>A</kbd> <kbd>D</kbd> buat condong, <kbd>Spasi</kbd> buat ngeden. Bisa juga seret di arena.</p>
 
+      <!-- Leaderboard -->
+      <section class="board" id="boardSection" aria-label="Papan peringkat">
+        <div class="board-head">
+          <h3>Papan Peringkat</h3>
+          <span class="board-note">Top 10 sesi ini</span>
+        </div>
+        <div class="board-empty" id="boardEmpty">Belum ada skor di sesi ini. Selesaikan satu permainan, lalu simpan skormu dari layar akhir buat masuk peringkat 1.</div>
+        <ol class="board-list" id="boardList"></ol>
+        <p class="board-note" style="margin:4px 2px 6px;">Papan ini buat semua yang main di perangkat ini selama halaman dibuka. Tutup atau refresh halaman, papan mulai dari kosong lagi.</p>
+      </section>
+
       <!-- Tips -->
       <section class="tips">
         <h3>Cara skor dihitung</h3>
         <ul>
-          <li><b>Pas di tengah lubang</b> nilainya paling besar. Makin jauh dari tengah, makin kecil.</li>
+          <li><b>Pas di tengah lubang</b> nilainya paling besar, tapi zona 100 sekarang super sempit. Makin jauh dari tengah, makin kecil.</li>
           <li><b>Kombo:</b> masuk lubang beruntun naikin pengali sampai x4. Sekali meleset ke lantai, kombo putus.</li>
-          <li><b>Angin</b> berubah tiap giliran, lihat lencana di pojok kiri atas. Makin tinggi level, angin dan goyangan makin liar, lubangnya juga menyempit.</li>
+          <li><b>Angin</b> berubah tiap giliran dan bisa datang hembusan mendadak di tengah jatuhnya, lihat lencana di pojok kiri atas. Makin tinggi level, angin dan goyangan makin liar, lubangnya juga menyempit.</li>
+          <li><b>Gerakan lebih susah:</b> badan sekarang lebih licin dan momentumnya susah direm, goyangannya bertambah gelombang liar, plus sentakan acak. Jangan tahan condong terus, ketuk-ketuk buat koreksi kecil.</li>
         </ul>
         <div class="zone-table">
           <span>PAS TENGAH · 100</span><span>KENA LUBANG · 60</span><span>PINGGIR LUBANG · 40</span><span>KENA PORSELEN · 10</span><span>KE LANTAI · 0</span>
@@ -332,33 +406,40 @@
         var particles = [], floaters = [], splats = [], streaks = [];
         var input = { left: false, right: false };
         var dragX = null;
+        var gust = 0, gustT = 0, joltT = 1.2;
+        var leaderboard = [], savedThisRun = false, lastEntryId = 0;
 
         function levelCfg(n) {
           return {
-            windMax: 0.5 + n * 0.55,
-            swayAmp: 260 + n * 90,
-            swayFreq: 0.9 + n * 0.22,
-            holeRx: Math.max(30, 48 - (n - 1) * 3),
+            windMax: 0.75 + n * 0.8,
+            swayAmp: 390 + n * 135,
+            swayFreq: 1.18 + n * 0.3,
+            holeRx: Math.max(26, 44 - (n - 1) * 4),
             target: 260 + (n - 1) * 70,
-            quake: n >= 3 ? (n - 2) * 1.4 : 0
+            quake: n >= 2 ? (n - 1) * 1.5 : 0,
+            gustMax: 0.55 + n * 0.32
           };
         }
         function cfg() { return levelCfg(level); }
 
+        function effWind() { return wind + gust; }
         function newWind() {
           var m = cfg().windMax;
           wind = (Math.random() * 2 - 1) * m;
           if (Math.abs(wind) < 0.15) wind = 0;
+          gust = 0; gustT = 0.7 + Math.random() * 1.1;
+          joltT = 0.9 + Math.random() * 1.6;
           updateWindBadge();
         }
         function updateWindBadge() {
-          var a = Math.abs(wind);
+          var w = effWind();
+          var a = Math.abs(w);
           if (a < 0.15) { windArrows.textContent = "·"; windText.textContent = "TENANG"; return; }
-          var n = a < 0.8 ? 1 : (a < 1.6 ? 2 : 3);
-          var ch = wind < 0 ? "◀" : "▶";
+          var n = a < 0.9 ? 1 : (a < 1.9 ? 2 : 3);
+          var ch = w < 0 ? "◀" : "▶";
           var s = ""; for (var i = 0; i < n; i++) s += ch;
           windArrows.textContent = s;
-          windText.textContent = a < 0.8 ? "SEPOI" : (a < 1.6 ? "KENCANG" : "BADAI WC");
+          windText.textContent = a < 0.9 ? "SEPOI" : (a < 1.9 ? "KENCANG" : "BADAI WC");
         }
         function updateHUD() {
           hudScore.textContent = score;
@@ -375,7 +456,51 @@
 
         function startGame() {
           score = 0; level = 1; combo = 0; bestCombo = 0;
+          savedThisRun = false;
+          var nm = document.getElementById("playerName");
+          var sv = document.getElementById("btnSaveScore");
+          var msg = document.getElementById("saveMsg");
+          if (sv) sv.disabled = false;
+          if (msg) msg.textContent = "";
           startLevel();
+        }
+
+        /* ================= Leaderboard (sesi ini) ================= */
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+          });
+        }
+        function renderBoard() {
+          var list = document.getElementById("boardList");
+          var empty = document.getElementById("boardEmpty");
+          if (!list) return;
+          leaderboard.sort(function (a, b) { return b.score - a.score || b.level - a.level; });
+          var top = leaderboard.slice(0, 10);
+          empty.style.display = top.length ? "none" : "block";
+          list.innerHTML = top.map(function (e, i) {
+            var rc = i === 0 ? " r1" : (i === 1 ? " r2" : (i === 2 ? " r3" : ""));
+            var me = e.id === lastEntryId ? " me" : "";
+            return '<li class="board-row' + me + '"><div class="rank' + rc + '">' + (i + 1) + '</div>' +
+              '<div><div class="board-name">' + esc(e.name) + '</div>' +
+              '<div class="board-meta">Level ' + e.level + ' · Kombo terbaik x' + Math.min(e.combo, 4) + '</div></div>' +
+              '<div class="board-score">' + e.score + '<small>POIN</small></div></li>';
+          }).join("");
+        }
+        function saveScore() {
+          if (savedThisRun) return;
+          var inputEl = document.getElementById("playerName");
+          var name = (inputEl.value || "").trim().slice(0, 20) || "Pemain QTZ";
+          lastEntryId = Date.now() + Math.floor(Math.random() * 1000);
+          leaderboard.push({ id: lastEntryId, name: name, score: score, level: level, combo: bestCombo });
+          savedThisRun = true;
+          renderBoard();
+          var sorted = leaderboard.slice().sort(function (a, b) { return b.score - a.score; });
+          var rank = 1;
+          for (var i = 0; i < sorted.length; i++) { if (sorted[i].id === lastEntryId) { rank = i + 1; break; } }
+          document.getElementById("saveMsg").textContent = "Tersimpan! Kamu peringkat #" + rank + " dengan " + score + " poin.";
+          document.getElementById("btnSaveScore").disabled = true;
+          sfx("good");
         }
         function startLevel() {
           levelScore = 0; dropsLeft = DROPS_PER_LEVEL;
@@ -394,9 +519,9 @@
         }
         function spawnPoop() {
           poop = {
-            x: charX + tilt * 46,
+            x: charX + tilt * 52,
             y: 348,
-            vx: charVX * 0.35,
+            vx: charVX * 0.48,
             vy: 0,
             rot: 0,
             size: 15 + Math.random() * 3
@@ -410,8 +535,8 @@
           var dx = Math.abs(poop.x - HOLE_X);
           var rx = cfg().holeRx;
           var kind, base, label;
-          if (dx <= rx * 0.3) { kind = "perfect"; base = 100; label = "PAS DI TENGAH!"; }
-          else if (dx <= rx * 0.7) { kind = "good"; base = 60; label = "KENA LUBANG!"; }
+          if (dx <= rx * 0.18) { kind = "perfect"; base = 100; label = "PAS DI TENGAH!"; }
+          else if (dx <= rx * 0.55) { kind = "good"; base = 60; label = "KENA LUBANG!"; }
           else if (dx <= rx) { kind = "edge"; base = 40; label = "PINGGIR LUBANG!"; }
           else if (dx <= rx + 58) { kind = "rim"; base = 10; label = "KENA PORSELEN"; }
           else { kind = "miss"; base = 0; label = "MELESET KE LANTAI!"; }
@@ -483,41 +608,60 @@
           stateT += dt;
           var c = cfg();
 
+          // sudden gusts: wind can surge mid-aim and mid-fall
+          if (state === "aim" || state === "fall" || state === "strain") {
+            gustT -= dt;
+            if (gustT <= 0) {
+              gust = (Math.random() * 2 - 1) * c.gustMax;
+              gustT = 0.7 + Math.random() * 1.2;
+              updateWindBadge();
+            }
+            // random body jolt while aiming
+            if (state === "aim") {
+              joltT -= dt;
+              if (joltT <= 0) {
+                charVX += (Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 180 + level * 22);
+                joltT = 0.9 + Math.random() * 1.7;
+              }
+            }
+          }
+
           if (state === "aim" || state === "strain" || state === "menu") {
             var sway = Math.sin(elapsed * c.swayFreq * 2.1) * c.swayAmp
-                     + Math.sin(elapsed * c.swayFreq * 5.7) * c.swayAmp * 0.25;
-            var accel = sway;
-            if (input.left) accel -= 1750;
-            if (input.right) accel += 1750;
+                     + Math.sin(elapsed * c.swayFreq * 5.7) * c.swayAmp * 0.38
+                     + Math.sin(elapsed * c.swayFreq * 11.3 + 1.7) * c.swayAmp * 0.22;
+            var accel = sway + effWind() * 210;
+            if (input.left) accel -= 1480;
+            if (input.right) accel += 1480;
             if (dragX !== null) {
-              accel += (dragX - charX) * 26;
+              accel += (dragX - charX) * 20;
             }
             charVX += accel * dt;
-            charVX *= Math.exp(-(input.left || input.right || dragX !== null ? 2.2 : 3.4) * dt);
+            charVX *= Math.exp(-(input.left || input.right || dragX !== null ? 1.55 : 2.15) * dt);
             charX += charVX * dt;
-            if (charX < 64) { charX = 64; charVX = Math.abs(charVX) * 0.3; }
-            if (charX > W - 64) { charX = W - 64; charVX = -Math.abs(charVX) * 0.3; }
-            tilt = Math.max(-0.3, Math.min(0.3, charVX / 900 + Math.sin(elapsed * 2.2) * 0.02));
+            if (charX < 64) { charX = 64; charVX = Math.abs(charVX) * 0.45; }
+            if (charX > W - 64) { charX = W - 64; charVX = -Math.abs(charVX) * 0.45; }
+            tilt = Math.max(-0.36, Math.min(0.36, charVX / 780 + Math.sin(elapsed * 3.1) * 0.035));
             if (state === "strain" && stateT > 0.34) { spawnPoop(); }
           }
 
           if (state === "fall" && poop) {
-            poop.vy += 1350 * dt;
-            poop.vx += wind * 95 * dt;
+            poop.vy += 1480 * dt;
+            poop.vx += effWind() * 175 * dt;
             poop.x += poop.vx * dt;
             poop.y += poop.vy * dt;
-            poop.rot += dt * 3.2;
+            poop.rot += dt * 4.1;
             if (poop.y >= HOLE_Y - 4) { poop.y = HOLE_Y - 4; land(); }
           }
 
           if (state === "splash" && stateT > 1.0) { afterSplash(); }
 
           // wind streaks
-          if (Math.abs(wind) > 0.3 && Math.random() < dt * Math.abs(wind) * 6) {
-            streaks.push({ x: wind > 0 ? -20 : W + 20, y: 90 + Math.random() * 260, t: 0, life: 1.6 });
+          if (Math.abs(effWind()) > 0.3 && Math.random() < dt * Math.abs(effWind()) * 7) {
+            streaks.push({ x: effWind() > 0 ? -20 : W + 20, y: 90 + Math.random() * 260, t: 0, life: 1.6 });
           }
           for (var i = streaks.length - 1; i >= 0; i--) {
-            var s = streaks[i]; s.t += dt; s.x += wind * 190 * dt;
+            var s = streaks[i]; s.t += dt; s.x += effWind() * 210 * dt;
             if (s.t > s.life || s.x < -30 || s.x > W + 30) streaks.splice(i, 1);
           }
           for (var j = particles.length - 1; j >= 0; j--) {
@@ -559,7 +703,7 @@
           // curtain fluttering with wind
           ctx.fillStyle = "rgba(255,107,74,.85)";
           ctx.beginPath();
-          var fl = Math.sin(elapsed * 6) * 4 * Math.abs(wind) + wind * 7;
+          var fl = Math.sin(elapsed * 6) * 4 * Math.abs(effWind()) + effWind() * 7;
           ctx.moveTo(292, 42); ctx.lineTo(326, 42);
           ctx.quadraticCurveTo(330 + fl, 78, 322 + fl, 112);
           ctx.lineTo(294, 108);
@@ -571,7 +715,7 @@
           ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(52, 138, 17, 0, 7); ctx.fill();
           ctx.fillStyle = "#d9d9d9"; ctx.beginPath(); ctx.arc(52, 138, 6, 0, 7); ctx.fill();
           ctx.fillStyle = "rgba(255,255,255,.92)";
-          var swayP = Math.sin(elapsed * 5.2) * 3 * Math.abs(wind) + wind * 9;
+          var swayP = Math.sin(elapsed * 5.2) * 3 * Math.abs(effWind()) + effWind() * 9;
           ctx.beginPath();
           ctx.moveTo(40, 150); ctx.lineTo(62, 150);
           ctx.quadraticCurveTo(64 + swayP, 178, 58 + swayP, 204);
@@ -625,7 +769,7 @@
           ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y, rx, rx * 0.34, 0, 0, 7); ctx.stroke();
           // perfect zone marker
           ctx.strokeStyle = "rgba(245,166,35,.75)"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
-          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y, rx * 0.3, rx * 0.3 * 0.34, 0, 0, 7); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(HOLE_X, HOLE_Y, rx * 0.18, rx * 0.18 * 0.34, 0, 0, 7); ctx.stroke();
           ctx.setLineDash([]);
         }
 
@@ -640,11 +784,11 @@
 
         function drawAimGuide() {
           if (state !== "aim") return;
-          var x = charX + tilt * 46, y = 348, vx = charVX * 0.35, vy = 0;
+          var x = charX + tilt * 52, y = 348, vx = charVX * 0.48, vy = 0;
           var dt = 0.045;
           ctx.fillStyle = "rgba(224,78,45,.55)";
           for (var i = 0; i < 26; i++) {
-            vy += 1350 * dt; vx += wind * 95 * dt; x += vx * dt; y += vy * dt;
+            vy += 1480 * dt; vx += effWind() * 175 * dt; x += vx * dt; y += vy * dt;
             if (y >= HOLE_Y - 4) break;
             if (i % 2 === 0) { ctx.beginPath(); ctx.arc(x, y, 3.4 - i * 0.06, 0, 7); ctx.fill(); }
           }
@@ -784,7 +928,7 @@
           // wind streaks
           ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
           streaks.forEach(function (s) {
-            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - wind * 16, s.y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - effWind() * 16, s.y); ctx.stroke();
           });
           drawAimGuide();
           drawCharacter();
@@ -882,7 +1026,21 @@
         document.getElementById("btnRetry").addEventListener("click", function () {
           ac(); ovOver.classList.remove("on"); startGame();
         });
+        document.getElementById("btnSaveScore").addEventListener("click", function () {
+          ac(); saveScore();
+        });
+        document.getElementById("playerName").addEventListener("keydown", function (e) {
+          e.stopPropagation();
+          if (e.key === "Enter") { e.preventDefault(); saveScore(); }
+        });
+        document.getElementById("playerName").addEventListener("keyup", function (e) { e.stopPropagation(); });
+        document.getElementById("btnViewBoard").addEventListener("click", function () {
+          ovOver.classList.remove("on");
+          var el = document.getElementById("boardSection");
+          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        });
 
+        renderBoard();
         updateHUD();
         updateWindBadge();
       })();
